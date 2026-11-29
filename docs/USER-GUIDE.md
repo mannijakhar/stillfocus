@@ -1,34 +1,28 @@
 # Using Still Focus
 
-## Start a session
+## Individual sessions
 
-Enter an optional session title, activity label such as Study or Work, and a note. Choose a preset or a custom duration from 1–240 minutes. Select **Begin focus**. The main window changes to a small floating timer.
+Enter an activity, label and optional note, choose a preset or custom minutes, and select Begin focus. Pause stops counting; hiding the display alone keeps the timer running. Edit saved sessions in Your rhythm.
 
-## Floating timer
+## Plan tasks and breaks
 
-- Drag the bubble to move it.
-- Click to open details; use the compact-view button to return to the bubble.
-- Right-click for Pause/Resume, Open details, Hide, or End and save.
-- The small minus button hides it while focus continues.
-- Pause hides it and stops counting. Resume from the menu bar restores it.
-- It stays on its current desktop instead of following all Spaces.
+Select **Plan tasks & breaks** on the Focus screen. Add and reorder tasks and breaks, assign colours, and enter durations from 1–240 minutes. Task rows also accept labels and notes. Plans support up to 24 steps and must include a task.
 
-The menu bar offers Show Still Focus, Show floating timer, Hide timer, Start / Pause, View summary and Quit. Command-Q saves and quits. The main window's red button is intended to save and quit; amber minimises to the Dock.
+Begin plan starts the first step and selects the top strip. Breaks start automatically after the preceding step finishes. Each subsequent task waits for **Start next task**, including adjacent tasks without a break. Waiting time does not count. The last started plan becomes the initial template for the next plan.
 
-## Labels and notes
+Each completed task saves separately. Breaks never create focus-history or Notion records. End plan saves partial focused time and cancels remaining steps. Quitting or sleeping pauses the plan. Reopening restores the current step without automatically starting it. The final summary reports focused time.
 
-At completion or when ending early, use the details editor to record what you did. Existing sessions can be edited from **Your rhythm**. Keep activity names consistent; labels differing only in case are grouped together in reports.
+## Timer displays
 
-## Reports
+Choose **Timer display** in the main window or menu bar. The preference is remembered.
 
-Choose Day or Week, then use arrows for previous periods. Reports show focused time, sessions, time by activity, and focus intervals. Weekly reports include daily bars. CSV export writes all history, one row per uninterrupted focus interval, with UTC start/end timestamps and notes. Reports use local dates and calendar settings.
+- **Floating circle:** drag to move, click the centre for details, hover for pause/resume and minimise. Minimise hides it while focus continues.
+- **Top progress strip:** sits below the menu bar. Hover for remaining time; click for details; right-click for controls. In a plan, upcoming steps lie to the left of the current rightmost step. Its right edge shrinks as time passes. Completed steps disappear and future segments retain their original scale. Waiting freezes the chain.
 
-## What counts as focus
+Use the menu bar to restore a hidden display. The main window's red button and Command-Q save and quit; amber minimises the main window.
 
-Only running timer time counts; pauses and breaks are excluded. Sleep and quitting pause the timer. On reopening, an unfinished session is paused. Intervals crossing midnight are split between days in reports. The app measures timer usage, not attention, keystrokes, or actual output.
+## Reports and Notion
 
-History is saved about every five seconds while running and on state changes. A crash can lose the most recent unsaved seconds. The completion sound depends on the Mac's sound settings.
+Your rhythm provides day/week reports, activity totals, and timestamped sessions. Pauses, breaks and waiting are excluded. Reports split focused intervals at local midnight. CSV export is available; optional manual Notion uploads are described in [Notion setup](NOTION.md).
 
-When the app detects a new day/week, it prepares the previous period's summary. A deliberately hidden window stays hidden. There are no scheduled reports while the app is closed.
-
-This version does not toggle macOS Focus/Do Not Disturb and does not provide breaks, phone apps, cloud sync, login-at-startup, or automatic app updates.
+Focus time measures the timer, not attention or keyboard activity. The app does not toggle macOS Focus or Do Not Disturb. Completion sounds require the app to run and depend on sound settings.

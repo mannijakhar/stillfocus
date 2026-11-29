@@ -2,6 +2,9 @@
 .build/
 .build-cache/
 dist/
+backups/
+public-web/
+*.tar.gz
 work/
 *.app/
 *.log

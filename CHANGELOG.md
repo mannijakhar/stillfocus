@@ -1,13 +1,18 @@
 # Changelog
 
-## 1.2 — Private sharing build
+## Current source — task plans and timer displays
 
-- Standard native main window separated from the floating timer window.
-- Controller retained throughout the application event loop.
-- Dock icon, menu bar controls, and app-menu Quit command.
-- Floating timer dragging, hide control, and pause-to-hide behaviour.
-- Local labels, notes, day/week reports and CSV export retained.
-- Added reproducible universal Mac build and packaging scripts.
-- Added installation, development, usage, privacy and sharing documentation.
+- Refreshed Mac interface with charcoal/lavender styling and bottom navigation.
+- Floating circle with hover controls and optional top progress strip.
+- Coloured task/break plans with automatic breaks and explicit next-task confirmation.
+- Right-to-left shrinking chain with completed segments removed.
+- Separate task history; breaks, waiting and pauses excluded from productivity.
+- Saved plan recovery and simulated-clock regression checks.
+- Optional Notion export with per-user setup and Keychain token storage.
+- Shared models and universal build support.
 
-The current titlebar fix requires final on-device verification; Intel runtime testing is pending. Compiling successfully is not the same as passing the manual checklist.
+The bundled version 1.2 download remains an older release. These changes are source-only until a new binary release is packaged.
+
+## 1.2 — Original sharing build
+
+Native main window and separate floating timer, menu bar/Dock integration, local labels/notes/reports, CSV export, universal build and installation guides.

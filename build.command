@@ -10,12 +10,14 @@ cp Resources/Info.plist "$app_path/Contents/Info.plist"
 cp Resources/StillFocus.icns "$app_path/Contents/Resources/StillFocus.icns"
 # A universal binary supports Apple silicon and Intel Macs.
 for cpu in arm64 x86_64; do
-    xcrun swiftc Source/main.swift -module-cache-path .build/cache \
+    xcrun swiftc Source/Shared/*.swift Source/Notion/*.swift Source/main.swift -module-cache-path .build/cache \
         -target "$cpu-apple-macosx14.0" -framework Cocoa -framework SwiftUI -framework Charts \
         -o "$build_stage/StillFocus-$cpu"
 done
 xcrun lipo -create "$build_stage/StillFocus-arm64" "$build_stage/StillFocus-x86_64" \
     -output "$app_path/Contents/MacOS/StillFocus"
+# Remove Finder metadata from the staged bundle before signing.
+xattr -cr "$app_path"
 codesign --force --deep --sign - "$app_path"
 codesign --verify --deep --strict "$app_path"
 # Only build output is replaced; personal history is outside this directory.
