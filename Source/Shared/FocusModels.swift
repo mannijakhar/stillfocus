@@ -21,6 +21,7 @@ struct FocusSession: Codable, Identifiable {
     var notes: String?
     var targetSeconds: Double?
     var modifiedAt: Date?
+    var roadmapTaskID: UUID?
 
     var seconds: Double {
         spans.reduce(0) { $0 + $1.seconds }
@@ -35,6 +36,7 @@ struct FocusSession: Codable, Identifiable {
 }
 
 struct FocusArchive: Codable {
+    var roadmapTasks: [RoadmapTask]?
     var plan: FocusPlan?
     var planDraft: [PlanStep]?
     var sessions: [FocusSession] = []

@@ -4,6 +4,8 @@ A native macOS focus timer with a calm charcoal and lavender interface, task pla
 
 ## Current features
 
+- Roadmap dashboard with dated tasks, notes, colours, file/link resources, and direct focus-session start.
+
 - Individual focus sessions from 1–240 minutes.
 - Plans of up to 24 coloured tasks and breaks, with labels, notes, and reordering.
 - Automatic breaks; explicit **Start next task** confirmation before subsequent tasks. Breaks, pauses, and waiting do not count as productivity.

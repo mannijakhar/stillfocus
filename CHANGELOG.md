@@ -16,3 +16,16 @@ The bundled version 1.2 download remains an older release. These changes are sou
 ## 1.2 — Original sharing build
 
 Native main window and separate floating timer, menu bar/Dock integration, local labels/notes/reports, CSV export, universal build and installation guides.
+
+## Roadmap dashboard
+
+- Added daily planning dashboard, date selection, editable task cards and manual completion.
+- Added named web links and local file bookmarks, plus resource access during focus.
+- Preserved older histories and associated focus sessions with their roadmap tasks.
+- Added roadmap persistence, session guard, completion and deletion regression checks.
+
+## Unified window
+
+- Focus, Roadmap and Your rhythm now share top navigation in one resizable window.
+- Dashboard cards stack at narrower widths; the focus timer remains centred.
+- Added native window-frame persistence.

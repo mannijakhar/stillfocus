@@ -8,7 +8,7 @@ Shared Codable models are in `Source/Shared`. New optional archive fields preser
 
 ## Validation
 
-Run `./Tests/test-plan.command`. It uses temporary history and a simulated clock to cover task/break transitions, confirmation before tasks, pause exclusion, waiting, early ending, recovery, productivity totals, and chain ordering/shrink behaviour. It compiles app definitions without starting the application event loop.
+Run `./Tests/test-plan.command`. It uses temporary history and a simulated clock to cover task/break transitions, confirmation before tasks, pause exclusion, waiting, early ending, recovery, productivity totals, and chain ordering/shrink behaviour. It also checks roadmap persistence, legacy archive loading, link validation, active-session guards, manual completion, and task deletion preserving session history. It compiles app definitions without starting the application event loop.
 
 The latest source has passed these scenarios and universal compilation/signature checks. Those checks do not replace visual interaction testing or physical Intel testing.
 

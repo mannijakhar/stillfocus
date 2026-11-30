@@ -81,7 +81,8 @@ final class FocusStore: ObservableObject {
     }
     @Published var compactMode = false
     @Published var windowHidden = false
-    @Published var showingReports = false
+    @Published var showingRoadmap = false
+    @Published var showingReports = false { didSet { showingRoadmap = false } }
     @Published var reportPeriod: ReportPeriod = .day
     @Published var reportOffset = 0
 
@@ -95,6 +96,8 @@ final class FocusStore: ObservableObject {
     var onHideWindow: (() -> Void)?
     var onShowFloatingWindow: (() -> Void)?
     var onSummaryReady: (() -> Void)?
+    var onShowRoadmap: (() -> Void)?
+    var canEditRoadmap: Bool { maySave }
 
     private let clock: () -> Date
     private let historyURL: URL
@@ -439,7 +442,7 @@ final class FocusStore: ObservableObject {
 
         if session.seconds < 1 {
             archive.sessions.remove(at: index)
-        } else if !belongsToPlan {
+        } else if !belongsToPlan && session.roadmapTaskID == nil {
             editingSession = session
         }
 
@@ -458,6 +461,7 @@ final class FocusStore: ObservableObject {
 
         save()
         onDisplayChange?()
+        if session.roadmapTaskID != nil { onShowRoadmap?() }
 
         if completed {
             NSSound(named: "Glass")?.play()
@@ -976,6 +980,11 @@ struct FocusView: View {
     var body: some View {
         VStack(spacing: 0) {
             header.padding(.horizontal, 30).padding(.vertical, 22)
+            if store.showingRoadmap {
+                RoadmapDashboard(store: store, start: { task in
+                    if store.startTask(task) { store.showingRoadmap = false }
+                })
+            } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1006,16 +1015,13 @@ struct FocusView: View {
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 30).padding(.bottom, 22)
+                .frame(maxWidth: store.showingReports ? 900 : 520)
+                .frame(maxWidth: .infinity)
             }
-            HStack(spacing: 24) {
-                navigationButton("Focus", icon: "clock", reports: false)
-                navigationButton("Your rhythm", icon: "chart.bar", reports: true)
             }
-            .padding(14).frame(maxWidth: .infinity)
-            .background(Color(red: 0.078, green: 0.086, blue: 0.13))
-            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
         }
-        .frame(width: 460, height: 760)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
         .background(LinearGradient(colors: [Color(red: 0.14, green: 0.12, blue: 0.21), focusBackground, focusBackground], startPoint: .top, endPoint: .bottom))
         .foregroundStyle(Color(red: 0.933, green: 0.918, blue: 0.976))
         .tint(focusAccent).preferredColorScheme(.dark)
@@ -1030,14 +1036,33 @@ struct FocusView: View {
     private func navigationButton(_ title: String, icon: String, reports: Bool) -> some View {
         Button { store.showingReports = reports } label: {
             Label(title, systemImage: icon).font(.system(size: 14))
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .foregroundStyle(store.showingReports == reports ? focusAccent : Color.secondary)
-                .background(store.showingReports == reports ? focusAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 10).padding(.vertical, 12)
+                .foregroundStyle(!store.showingRoadmap && store.showingReports == reports ? focusAccent : Color.secondary)
+                .background(!store.showingRoadmap && store.showingReports == reports ? focusAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
         }.buttonStyle(.plain)
-        .accessibilityAddTraits(store.showingReports == reports ? .isSelected : [])
+        .accessibilityAddTraits(!store.showingRoadmap && store.showingReports == reports ? .isSelected : [])
     }
 
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { brand; Spacer(); navigation }
+            VStack(alignment: .leading, spacing: 12) { brand; navigation }
+        }
+    }
+
+    private var navigation: some View {
+        HStack(spacing: 8) {
+            navigationButton("Focus", icon: "clock", reports: false)
+            Button { store.onShowRoadmap?() } label: {
+                Label("Roadmap", systemImage: "map").padding(.horizontal, 10).padding(.vertical, 12)
+                    .foregroundStyle(store.showingRoadmap ? focusAccent : Color.secondary)
+                    .background(store.showingRoadmap ? focusAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
+            }.buttonStyle(.plain).accessibilityAddTraits(store.showingRoadmap ? .isSelected : [])
+            navigationButton("Your rhythm", icon: "chart.bar", reports: true)
+        }.fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var brand: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Image(systemName: "sparkle").font(.system(size: 26)).foregroundStyle(focusAccent)
             Text("still").font(.system(size: 28, weight: .semibold, design: .rounded))
@@ -1062,6 +1087,9 @@ struct FocusView: View {
 
     private var timerView: some View {
         VStack(spacing: 18) {
+            if let taskID = store.activeSession?.roadmapTaskID, let task = store.roadmapTasks.first(where: { $0.id == taskID }), !task.resources.isEmpty {
+                Menu("Task resources") { ForEach(task.resources) { resource in Button(resource.name) { store.openResource(resource) } } }
+            }
             if let plan = store.archive.plan {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(plan.waiting ? "Ready for \(plan.current.title)?" : plan.current.title)
@@ -1822,13 +1850,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             contentRect: NSRect(
                 x: 0,
                 y: 0,
-                width: 460,
+                width: 1000,
                 height: 760
             ),
             styleMask: [
                 .titled,
                 .closable,
-                .miniaturizable
+                .miniaturizable,
+                .resizable
             ],
             backing: .buffered,
             defer: false
@@ -1851,7 +1880,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isOpaque = true
         window.backgroundColor = NSColor.windowBackgroundColor
         window.hasShadow = true
+        window.contentMinSize = NSSize(width: 460, height: 540)
         window.center()
+        window.setFrameAutosaveName("StillFocusMainWindow")
 
         // A separate borderless window owns the bubble. The main window's
         // title bar, standard buttons, style mask and geometry never change.
@@ -1895,6 +1926,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             action: #selector(showWindow),
             keyEquivalent: ""
         )
+
+        menu.addItem(withTitle: "Open Roadmap", action: #selector(showRoadmap), keyEquivalent: "")
 
         menu.addItem(
             withTitle: "Show timer display",
@@ -1944,6 +1977,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         statusItem.menu = menu
 
+        store.onShowRoadmap = { [weak self] in self?.showRoadmap() }
+
         store.onDisplayChange = { [weak self] in
             self?.refreshMenuTitle()
         }
@@ -1960,6 +1995,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         refreshMenuTitle()
+        showWindow()
+    }
+
+    @objc private func showRoadmap() {
+        store.showingRoadmap = true
         showWindow()
     }
 

@@ -26,3 +26,11 @@ Use the menu bar to restore a hidden display. The main window's red button and C
 Your rhythm provides day/week reports, activity totals, and timestamped sessions. Pauses, breaks and waiting are excluded. Reports split focused intervals at local midnight. CSV export is available; optional manual Notion uploads are described in [Notion setup](NOTION.md).
 
 Focus time measures the timer, not attention or keyboard activity. The app does not toggle macOS Focus or Do Not Disturb. Completion sounds require the app to run and depend on sound settings.
+
+## Roadmap dashboard
+
+Open **Roadmap** in the top navigation or from the menu bar. Focus, Roadmap, and Your rhythm share one resizable window. Drag its edges to resize; normal window size and position are saved between launches. On narrower windows the dashboard cards stack vertically. Choose a date to plan that day, then **Add task**. Each task has a title, focus duration, label, colour, notes, and optional links or attached files. Files stay in their original location; they are not copied or uploaded. If a resource is unavailable, edit the task and attach it again.
+
+Select a task in **Your day** or the task cards to make it your next step. **Start focus** uses its details and your chosen timer display. Finish the existing session or plan before starting a different task. During focus, **Task resources** in the full timer window reopens its links and files. A finished focus session returns you to the roadmap; task completion remains manual. Use **Mark done** when the work is finished, or focus again. Completed tasks can be reopened.
+
+The task menu offers editing, moving to today, and deletion. Deleting a task preserves saved sessions and original files. Unfinished tasks stay on their scheduled date. Roadmap data is local to this Mac; Notion export and CSV export include focus sessions, not the roadmap or its attachments. The dashboard’s focused-time metric counts session spans within the selected day, excluding pauses.
