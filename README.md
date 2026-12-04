@@ -4,6 +4,8 @@ A native macOS focus timer with a calm charcoal and lavender interface, task pla
 
 ## Current features
 
+- Floating water droplet with daily quantities, manual logging, custom drink sizes, and date-based history. No reminders.
+
 - Roadmap dashboard with dated tasks, notes, colours, file/link resources, and direct focus-session start.
 
 - Individual focus sessions from 1–240 minutes.

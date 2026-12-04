@@ -1833,6 +1833,7 @@ final class FocusFloatingWindow: NSWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let store = FocusStore()
 
+    private var waterController: WaterController?
     private var window: NSWindow!
     private var bubbleWindow: NSWindow!
     private var stripWindow: NSWindow!
@@ -1975,7 +1976,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             item.target = self
         }
 
+        let showWater = NSMenuItem(title: "Show water counter", action: #selector(showWaterCounter), keyEquivalent: "")
+        showWater.target = self
+        menu.insertItem(showWater, at: 2)
+        let hideWater = NSMenuItem(title: "Hide water counter", action: #selector(hideWaterCounter), keyEquivalent: "")
+        hideWater.target = self
+        menu.insertItem(hideWater, at: 3)
         statusItem.menu = menu
+        waterController = WaterController()
 
         store.onShowRoadmap = { [weak self] in self?.showRoadmap() }
 
@@ -1997,6 +2005,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         refreshMenuTitle()
         showWindow()
     }
+
+    @objc private func showWaterJournal() { waterController?.show(); waterController?.openJournal() }
+    @objc private func showWaterCounter() { waterController?.show() }
+    @objc private func hideWaterCounter() { waterController?.hide() }
 
     @objc private func showRoadmap() {
         store.showingRoadmap = true
@@ -2039,6 +2051,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let show = NSMenuItem(title: "Show Still Focus", action: #selector(showWindow), keyEquivalent: "")
         show.target = self
         windowMenu.addItem(show)
+        for (title, action) in [("Water journal", #selector(showWaterJournal)), ("Show water counter", #selector(showWaterCounter)), ("Hide water counter", #selector(hideWaterCounter))] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: ""); item.target = self; windowMenu.addItem(item)
+        }
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
         NSApp.mainMenu = main

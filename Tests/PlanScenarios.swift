@@ -96,3 +96,38 @@ MainActor.assumeIsolated {
     assert(restored.roadmapTasks.isEmpty && restored.archive.sessions.count == 1)
     print("Roadmap scenarios passed: legacy history, persistence, editing, safe links, session association, active-session guards, manual completion, deletion preserves history.")
 }
+
+// Water uses an independent file: timer archives and exports are untouched.
+do {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("StillFocus-water-test-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let calendar = Calendar.current
+    var now = calendar.startOfDay(for: Date()).addingTimeInterval(60)
+    let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
+    let water = WaterStore(directory: root, clock: { now })
+    assert(water.total(on: now) == 0)
+    water.log(); water.setServing(500); water.log()
+    assert(water.total(on: now) == 750)
+    assert(water.archive.entries.map(\.millilitres) == [250, 500])
+    water.setServing(0); assert(water.archive.serving == 500)
+    let reopened = WaterStore(directory: root, clock: { now })
+    assert(reopened.total(on: now) == 750 && reopened.archive.serving == 500)
+    reopened.undoToday(); assert(reopened.total(on: now) == 250)
+    assert(reopened.total(on: yesterday) == 0)
+    let previousDay = now
+    now = calendar.date(byAdding: .day, value: 1, to: now)!
+    assert(reopened.total(on: now) == 0 && reopened.total(on: previousDay) == 250)
+    reopened.undoToday(); assert(reopened.total(on: previousDay) == 250)
+    reopened.log(); assert(reopened.total(on: now) == 500)
+    assert(waterQuantity(750) == "750 ml" && waterQuantity(1000) == "1 L" && waterQuantity(1250) == "1.25 L")
+    let broken = root.appendingPathComponent("broken")
+    try FileManager.default.createDirectory(at: broken, withIntermediateDirectories: true)
+    let bad = Data("not an archive".utf8)
+    try bad.write(to: broken.appendingPathComponent("water.json"))
+    let protected = WaterStore(directory: broken)
+    protected.log()
+    assert(!protected.canSave && protected.error != nil)
+    let preserved = try Data(contentsOf: broken.appendingPathComponent("water.json"))
+    assert(preserved == bad)
+    print("Water scenarios passed: amounts, persistence, undo, day rollover, historical totals, invalid quantities, formatting, corrupt-file protection.")
+}

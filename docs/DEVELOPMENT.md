@@ -21,3 +21,7 @@ Check circle dragging and hover controls, strip placement on multiple displays, 
 The app is not notarized, has no automatic updater, and does not provide native iOS or macOS Focus integration. Display controls and completion sounds require the process to run. History checkpoints approximately every five seconds; a crash may lose recent unsaved time. The separate hosted web companion is not deployed by this repository's Mac build script.
 
 The existing version 1.2 download is historical. To release a new binary, update bundle version/build numbers, run the checks, package it, and update download links and checksums.
+
+## Water feature validation
+
+The test command also covers water amounts, saved history, serving-size changes, undo, daily rollover, quantity formatting, and protection of unreadable water files. Water storage uses temporary test directories. The installed universal build passed signature verification. Full visual checks of droplet dragging, popover interaction, and hide/show remain to be completed; the initial UI check confirmed the installed menu controls.

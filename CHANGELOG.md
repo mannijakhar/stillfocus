@@ -29,3 +29,10 @@ Native main window and separate floating timer, menu bar/Dock integration, local
 - Focus, Roadmap and Your rhythm now share top navigation in one resizable window.
 - Dashboard cards stack at narrower widths; the focus timer remains centred.
 - Added native window-frame persistence.
+
+## Water journal
+
+- Added a transparent, draggable desktop droplet showing today’s water quantity.
+- Added manual logging, preset/custom drink sizes, undo and date-based history.
+- Added hide/show controls, remembered visibility/position, and local water storage.
+- Validated persistence, totals, midnight rollover, undo and corrupt-file protection with temporary data.

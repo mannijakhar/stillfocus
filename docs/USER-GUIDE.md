@@ -34,3 +34,13 @@ Open **Roadmap** in the top navigation or from the menu bar. Focus, Roadmap, and
 Select a task in **Your day** or the task cards to make it your next step. **Start focus** uses its details and your chosen timer display. Finish the existing session or plan before starting a different task. During focus, **Task resources** in the full timer window reopens its links and files. A finished focus session returns you to the roadmap; task completion remains manual. Use **Mark done** when the work is finished, or focus again. Completed tasks can be reopened.
 
 The task menu offers editing, moving to today, and deletion. Deleting a task preserves saved sessions and original files. Unfinished tasks stay on their scheduled date. Roadmap data is local to this Mac; Notion export and CSV export include focus sessions, not the roadmap or its attachments. The dashboard’s focused-time metric counts session spans within the selected day, excluding pauses.
+
+## Floating water droplet
+
+The transparent droplet displays today's logged water quantity (ml or litres), with no surrounding box. It appears at the bottom-right above the Dock and can be dragged. It remains available while Still Focus is minimised or another app is active. Quit Still Focus to stop all its widgets.
+
+Click the droplet to open **Water journal**. Select a drink size (or a custom 50–2,000 ml amount), then press **Log** each time you drink. **Undo last drink** removes today's latest entry. Earlier drinks keep their original amounts if you change the serving size. Use the arrows or calendar to browse earlier dates; historical views are read-only. **Back to today** restores logging controls. The floating amount always refers to today. A new local calendar day starts at zero without erasing earlier records.
+
+Hover over the droplet and click the minus button, or right-click and choose **Hide water counter**. Restore it from Still Focus's menu bar icon or **Window → Show water counter**. The Window menu also offers **Water journal** and **Hide water counter**. Hidden state and position are remembered.
+
+Water records are saved separately in `~/Library/Application Support/StillFocus/water.json`. There are no reminders, targets, notifications, or automatic Notion uploads. Water data is not included in focus-session exports.
