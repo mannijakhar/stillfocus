@@ -4,6 +4,13 @@ A native macOS focus timer with a calm charcoal and lavender interface, task pla
 
 ## Current features
 
+- Resizable Focus page and Your rhythm dashboard with a focus timeline, session journal, current/longest streak and weekly charts.
+- Saved Light, Dark and System appearance choices from the header's appearance menu.
+- Optional Apps in focus breakdown with local app icons, time bars and daily/weekly totals.
+- Extension-free Chrome domain tracking using macOS Automation permission, with separate app/website on/off switches. All Chrome collection pauses while any Incognito window is open. See [activity setup](docs/ACTIVITY-TRACKING.md).
+
+- Optional local desktop-assistant connection to list, create, and update Roadmap tasks. See [setup](docs/ASSISTANT-CONNECTION.md).
+
 - Floating water droplet with daily quantities, manual logging, custom drink sizes, and date-based history. No reminders.
 
 - Roadmap dashboard with dated tasks, notes, colours, file/link resources, and direct focus-session start.
@@ -37,6 +44,8 @@ The ZIP in `downloads/` is the **older version 1.2** and does not include task p
 ## Documentation
 
 - [User guide](docs/USER-GUIDE.md)
+- [Activity tracking and themes](docs/ACTIVITY-TRACKING.md)
+- [AI assistant task connection](docs/ASSISTANT-CONNECTION.md)
 - [Notion setup](docs/NOTION.md)
 - [Build and validation](docs/DEVELOPMENT.md)
 - [Installation](docs/INSTALL.md)

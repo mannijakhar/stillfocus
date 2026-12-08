@@ -22,6 +22,8 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<false/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Still Focus reads the active website domain in normal Chrome windows during focus sessions. Incognito windows are excluded. No page content or full URLs are saved.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

@@ -79,8 +79,8 @@ extension FocusStore {
 private struct RoadmapCard: ViewModifier {
     func body(content: Content) -> some View {
         content.padding(22).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.12)))
+            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.12)))
     }
 }
 struct RoadmapDashboard: View {
@@ -174,8 +174,8 @@ struct RoadmapDashboard: View {
             }.padding(28)
         }
         }
-        .background(LinearGradient(colors: [Color(red: 0.14, green: 0.12, blue: 0.21), focusBackground], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .foregroundStyle(Color(red: 0.933, green: 0.918, blue: 0.976)).tint(focusAccent).preferredColorScheme(.dark)
+        .background(LinearGradient(colors: [focusTopBackground, focusBackground], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .foregroundStyle(Color.primary).tint(focusAccent).modifier(FocusThemeModifier())
         .sheet(item: $editing) { task in RoadmapEditor(store: store, task: task) }
         .alert("Delete this task?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button("Delete task", role: .destructive) { if let task = deleting { store.deleteTask(task.id) }; deleting = nil }
@@ -240,7 +240,7 @@ struct RoadmapEditor: View {
                 store.putTask(task)
                 if store.errorMessage == nil { dismiss() } else { error = store.errorMessage; store.errorMessage = nil }
             }.buttonStyle(.borderedProminent).disabled(!task.valid || !store.canEditRoadmap) }
-        }.padding(28).frame(width: 560).background(focusBackground).tint(focusAccent).preferredColorScheme(.dark)
+        }.padding(28).frame(width: 560).background(focusBackground).tint(focusAccent).modifier(FocusThemeModifier())
     }
     @discardableResult private func addLink() -> Bool {
         guard let url = TaskResource.webURL(linkAddress) else { error = ResourceError.invalid.localizedDescription; return false }

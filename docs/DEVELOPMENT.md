@@ -25,3 +25,7 @@ The existing version 1.2 download is historical. To release a new binary, update
 ## Water feature validation
 
 The test command also covers water amounts, saved history, serving-size changes, undo, daily rollover, quantity formatting, and protection of unreadable water files. Water storage uses temporary test directories. The installed universal build passed signature verification. Full visual checks of droplet dragging, popover interaction, and hide/show remain to be completed; the initial UI check confirmed the installed menu controls.
+
+## Activity and dashboard validation
+
+The test command also covers direct Chrome domain sanitization, focus clipping, missing/private-state resets, tab/session changes, stale intervals, native app activity persistence and streak boundaries. Chrome uses the app's Automation permission; its script is compiled from the source without executing JavaScript in pages. See [activity setup and live-test limits](ACTIVITY-TRACKING.md). Theme and dashboard presentation changes were checked in the installed app.

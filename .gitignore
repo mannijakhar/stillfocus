@@ -17,3 +17,8 @@ history.json
 *History.csv
 
 water.json
+
+AgentBridge/
+*.request
+*.response
+__pycache__/

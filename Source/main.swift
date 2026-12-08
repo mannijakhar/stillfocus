@@ -49,17 +49,12 @@ func countdownText(_ seconds: Double) -> String {
     )
 }
 
-let focusAccent = Color(
-    red: 0.765,
-    green: 0.722,
-    blue: 1.0
-)
-
-let focusBackground = Color(
-    red: 0.075,
-    green: 0.085,
-    blue: 0.12
-)
+let focusAccent = adaptiveColor(
+    light: NSColor(red: 0.40, green: 0.27, blue: 0.70, alpha: 1),
+    dark: NSColor(red: 0.765, green: 0.722, blue: 1, alpha: 1))
+let focusBackground = adaptiveColor(
+    light: NSColor(red: 0.975, green: 0.97, blue: 0.985, alpha: 1),
+    dark: NSColor(red: 0.075, green: 0.085, blue: 0.12, alpha: 1))
 
 enum TimerAppearance: String, CaseIterable {
     case circle = "Floating circle"
@@ -72,6 +67,14 @@ enum TimerAppearance: String, CaseIterable {
 final class FocusStore: ObservableObject {
     @Published var archive = FocusArchive()
 
+    @Published var chromeTrackingStatus = "Connect Chrome once; no extension required."
+    var onConnectChrome: (() -> Void)?
+    @Published var appTrackingEnabled = UserDefaults.standard.bool(forKey: "appTrackingEnabled") {
+        didSet { UserDefaults.standard.set(appTrackingEnabled, forKey: "appTrackingEnabled") }
+    }
+    @Published var browserTrackingEnabled = UserDefaults.standard.bool(forKey: "browserTrackingEnabled") {
+        didSet { UserDefaults.standard.set(browserTrackingEnabled, forKey: "browserTrackingEnabled") }
+    }
     @Published var running = false
     @Published var timerAppearance = TimerAppearance(rawValue: UserDefaults.standard.string(forKey: "timerAppearance") ?? "") ?? .circle {
         didSet {
@@ -530,8 +533,8 @@ final class FocusStore: ObservableObject {
 
     // MARK: Saving and editing
 
-    func save() {
-        guard maySave else { return }
+    @discardableResult func save() -> Bool {
+        guard maySave else { return false }
 
         do {
             let encoder = JSONEncoder()
@@ -545,6 +548,7 @@ final class FocusStore: ObservableObject {
             )
 
             lastSave = clock()
+            return true
         } catch {
             // Keep the in-memory session intact.
             running = false
@@ -565,6 +569,7 @@ final class FocusStore: ObservableObject {
             }
 
             onDisplayChange?()
+            return false
         }
     }
 
@@ -623,6 +628,39 @@ final class FocusStore: ObservableObject {
             of: component,
             for: date
         )!
+    }
+
+    var appTotals: [AppActivityTotal] {
+        var totals: [String: AppActivityTotal] = [:]
+        let interval = selectedInterval
+        for session in archive.sessions {
+            for span in session.appActivity ?? [] {
+                let seconds = min(span.end, interval.end).timeIntervalSince(max(span.start, interval.start))
+                guard seconds > 0 else { continue }
+                var total = totals[span.bundleID] ?? AppActivityTotal(id: span.bundleID, name: span.name, seconds: 0)
+                total.seconds += seconds
+                totals[span.bundleID] = total
+            }
+        }
+        let chrome = browserTotals.reduce(0) { $0 + $1.seconds }
+        if chrome > 0 { totals["com.google.Chrome"] = AppActivityTotal(id: "com.google.Chrome", name: "Google Chrome", seconds: chrome) }
+        return totals.values.sorted { $0.seconds == $1.seconds ? $0.name < $1.name : $0.seconds > $1.seconds }
+    }
+
+    var browserTotals: [ActivityTotal] {
+        var totals: [String: Double] = [:]
+        let interval = selectedInterval
+        for session in archive.sessions {
+            for span in session.browserActivity ?? [] {
+                let seconds = min(span.end, interval.end).timeIntervalSince(max(span.start, interval.start))
+                if seconds > 0 { totals[span.domain, default: 0] += seconds }
+            }
+        }
+        return totals.map { ActivityTotal(name: $0.key, seconds: $0.value) }.sorted { $0.seconds > $1.seconds }
+    }
+
+    var focusStreak: FocusStreak {
+        FocusStreak(sessions: archive.sessions, now: clock())
     }
 
     var todayInterval: DateInterval {
@@ -722,7 +760,7 @@ final class FocusStore: ObservableObject {
 
     var dailyTotals: [DayTotal] {
         let calendar = Calendar.current
-        let interval = selectedInterval
+        let interval = calendar.dateInterval(of: .weekOfYear, for: selectedInterval.start) ?? selectedInterval
 
         return (0..<7).compactMap { offset in
             guard let date = calendar.date(
@@ -919,7 +957,7 @@ struct PlanEditorView: View {
                                     TextField("Optional note", text: $step.notes)
                                 }.textFieldStyle(.roundedBorder)
                             }
-                        }.padding(14).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                        }.padding(14).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
             }
@@ -941,7 +979,7 @@ struct PlanEditorView: View {
                 .disabled(!FocusPlan.valid(steps) || store.hasActiveSession)
         }
         .padding(24).frame(width: 590, height: 620).background(focusBackground)
-        .preferredColorScheme(.dark)
+        .modifier(FocusThemeModifier())
         .onAppear {
             steps = store.archive.planDraft ?? [PlanStep(title: "Reading", label: "Study"), PlanStep(title: "Break", minutes: 5, isBreak: true, color: .grey), PlanStep(title: "Coding", color: .blue, label: "Work")]
         }
@@ -987,26 +1025,14 @@ struct FocusView: View {
             } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(store.showingReports ? "SEE HOW FAR YOU’VE COME" : "A LITTLE ROOM FOR YOU")
-                            .font(.system(size: 10, weight: .semibold)).tracking(2)
-                            .foregroundStyle(.secondary)
-                        Text(store.showingReports ? "Your rhythm." : "One thing at a time.")
-                            .font(.custom("Georgia", size: 34))
-                        Text(store.showingReports ? "A little perspective on your time." : "Settle in. The rest can wait.")
-                            .font(.system(size: 14)).foregroundStyle(.secondary)
-                    }
-                    if !store.showingReports && !store.hasActiveSession {
-                        Button("Plan tasks & breaks") { showingPlan = true }
-                            .buttonStyle(.plain).foregroundStyle(focusAccent)
-                    }
                     if !store.showingReports {
-                        Picker("Timer display", selection: $store.timerAppearance) {
-                            ForEach(TimerAppearance.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }.pickerStyle(.menu).font(.system(size: 12)).foregroundStyle(.secondary)
+                        ViewThatFits(in: .horizontal) {
+                            HStack { planButton; Spacer(minLength: 24); displayPicker }
+                            VStack(alignment: .leading, spacing: 12) { planButton; displayPicker }
+                        }
                     }
                     if store.showingReports {
-                        reportView.frame(height: 520)
+                        reportView
                     } else {
                         timerView
                     }
@@ -1015,22 +1041,35 @@ struct FocusView: View {
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 30).padding(.bottom, 22)
-                .frame(maxWidth: store.showingReports ? 900 : 520)
+                .frame(maxWidth: store.showingReports ? 1100 : 1000)
                 .frame(maxWidth: .infinity)
             }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        .background(LinearGradient(colors: [Color(red: 0.14, green: 0.12, blue: 0.21), focusBackground, focusBackground], startPoint: .top, endPoint: .bottom))
-        .foregroundStyle(Color(red: 0.933, green: 0.918, blue: 0.976))
-        .tint(focusAccent).preferredColorScheme(.dark)
+        .background(LinearGradient(colors: [focusTopBackground, focusBackground, focusBackground], startPoint: .top, endPoint: .bottom))
+        .foregroundStyle(Color.primary)
+        .tint(focusAccent).modifier(FocusThemeModifier())
         .sheet(isPresented: $showingNotion) { NotionExportView(store: store) }
         .sheet(isPresented: $showingPlan) { PlanEditorView(store: store) }
         .confirmationDialog("End this plan? Completed focus time will be saved; remaining steps will be cancelled.", isPresented: $endingPlan) {
             Button("End plan", role: .destructive) { store.endSession() }
             Button("Keep going", role: .cancel) {}
         }
+    }
+
+    private var planButton: some View {
+        Button("Plan tasks & breaks") { showingPlan = true }
+            .buttonStyle(.plain).foregroundStyle(focusAccent)
+            .disabled(store.hasActiveSession)
+            .help(store.hasActiveSession ? "Finish the current session before planning another." : "Arrange tasks and automatic breaks")
+    }
+
+    private var displayPicker: some View {
+        Picker("Timer display", selection: $store.timerAppearance) {
+            ForEach(TimerAppearance.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.menu).fixedSize()
     }
 
     private func navigationButton(_ title: String, icon: String, reports: Bool) -> some View {
@@ -1059,14 +1098,16 @@ struct FocusView: View {
                     .background(store.showingRoadmap ? focusAccent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
             }.buttonStyle(.plain).accessibilityAddTraits(store.showingRoadmap ? .isSelected : [])
             navigationButton("Your rhythm", icon: "chart.bar", reports: true)
+            FocusThemePicker()
         }.fixedSize(horizontal: true, vertical: false)
     }
 
     private var brand: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Image(systemName: "sparkle").font(.system(size: 26)).foregroundStyle(focusAccent)
-            Text("still").font(.system(size: 28, weight: .semibold, design: .rounded))
-            Text("focus").font(.system(size: 14)).tracking(2).foregroundStyle(.secondary)
+            Text("A little room for focused work")
+                .font(.custom("Georgia", size: 25))
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if store.hasActiveSession {
                 Button { store.compactMode = true; store.onDisplayChange?() } label: {
@@ -1080,8 +1121,8 @@ struct FocusView: View {
     private func inputField(_ placeholder: String, text: Binding<String>) -> some View {
         TextField(placeholder, text: text).textFieldStyle(.plain).font(.system(size: 14))
             .padding(13)
-            .background(Color(red: 0.098, green: 0.11, blue: 0.157), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.12), lineWidth: 1))
+            .background(focusInputBackground, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
             .accessibilityLabel(placeholder)
     }
 
@@ -1113,57 +1154,72 @@ struct FocusView: View {
                         .buttonStyle(.plain).foregroundStyle(focusAccent)
                 }.frame(maxWidth: .infinity).padding(.vertical, 16)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("What are you working on?").font(.system(size: 13)).foregroundStyle(.secondary)
-                    inputField("A little reading, a big idea…", text: $store.archive.label)
-                    HStack(alignment: .bottom, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text("Label").font(.system(size: 13)).foregroundStyle(.secondary)
-                            inputField("Study, work, create…", text: categoryBinding)
-                        }
-                        Button(showNote ? "Hide note" : "＋ Add a note") { showNote.toggle() }
-                            .buttonStyle(.plain).foregroundStyle(focusAccent).padding(.bottom, 14)
-                    }.padding(.top, 5)
-                    if showNote || !notesBinding.wrappedValue.isEmpty {
-                        inputField("Something to remember…", text: notesBinding)
-                    }
-                }
+                inputField("What are you working on?", text: $store.archive.label)
             }
-            timerRing
+            timerHero
             if !store.hasActiveSession { durationControls }
             Button { if store.planWaiting { store.confirmNextTask() } else { store.toggleTimer() } } label: {
                 Label(store.planWaiting ? "Start next task" : store.running ? "Pause focus" : store.hasActiveSession ? "Resume focus" : "Begin focus", systemImage: store.running ? "pause.fill" : "play.fill")
                     .font(.system(size: 16, weight: .semibold)).frame(maxWidth: .infinity)
-                    .padding(.vertical, 16).foregroundStyle(Color(red: 0.125, green: 0.106, blue: 0.208))
+                    .padding(.vertical, 16).foregroundStyle(focusButtonText)
                     .background(store.displayColor, in: RoundedRectangle(cornerRadius: 14))
             }.buttonStyle(.plain).disabled(!store.canStart)
             if store.hasActiveSession {
                 Button(store.archive.plan == nil ? "Finish & save session" : "End plan") { if store.archive.plan != nil { endingPlan = true } else { store.endSession() } }
                     .buttonStyle(.plain).foregroundStyle(focusAccent)
             }
-            HStack {
-                Label("Focused today", systemImage: "sun.max")
-                Spacer()
-                Text(durationText(store.total(within: store.todayInterval))).foregroundStyle(focusAccent)
-            }.font(.system(size: 13)).foregroundStyle(.secondary).padding(.vertical, 6)
+            if !store.hasActiveSession {
+                DisclosureGroup("Session details", isExpanded: $showNote) {
+                    VStack(spacing: 10) {
+                        inputField("Label — Study, work, create…", text: categoryBinding)
+                        inputField("Notes — something to remember…", text: notesBinding)
+                    }.padding(.top, 12)
+                }.font(.system(size: 13)).tint(focusAccent)
+            }
+            HStack(spacing: 14) {
+                summaryCard("Focused today", value: durationText(store.total(within: store.todayInterval)), icon: "sun.max")
+                summaryCard("Current streak", value: "\(store.focusStreak.current) days", icon: "flame")
+            }
+            Text("Longest streak: \(store.focusStreak.longest) days · Complete a focus session to count a day")
+                .font(.caption).foregroundStyle(.secondary)
         }
+        .padding(24)
+        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.primary.opacity(0.09)))
     }
 
-    private var timerRing: some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.12), lineWidth: 3)
-            Circle().trim(from: 0, to: max(0.003, 1 - store.progress))
-                .stroke(store.displayColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 12) {
-                Text(store.planWaiting ? "READY WHEN YOU ARE" : store.isPlanBreak ? "BREAK TIME" : store.running ? "IN YOUR FOCUS" : store.hasActiveSession ? "TAKE A BREATH" : "YOUR NEXT MOMENT")
-                    .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(.secondary)
-                Text(countdownText(store.remaining)).font(.system(size: 64, weight: .ultraLight))
-                    .monospacedDigit().contentTransition(.numericText())
-                Text(store.hasActiveSession ? "One moment at a time" : "of uninterrupted possibility")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
+    private func summaryCard(_ title: String, value: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(value).font(.custom("Georgia", size: 25)).foregroundStyle(focusAccent)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var timerHero: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 40) {
+                timerDigits.frame(minWidth: 270, maxWidth: .infinity)
+                FocusWindowIllustration().frame(width: 180, height: 216).accessibilityHidden(true)
             }
-        }.frame(width: 258, height: 258).padding(.vertical, 6)
+            timerDigits
+        }.padding(.vertical, 14)
+    }
+
+    private var timerDigits: some View {
+        VStack(spacing: 16) {
+            Text(countdownText(store.remaining))
+                .font(.system(size: 88, weight: .light, design: .rounded))
+                .monospacedDigit().contentTransition(.numericText())
+                .minimumScaleFactor(0.6).lineLimit(1)
+            Text(store.planWaiting ? "READY FOR YOUR NEXT TASK" : store.isPlanBreak ? "BREAK TIME" : store.running ? "IN YOUR FOCUS" : store.hasActiveSession ? "HOLDING YOUR PLACE" : "READY WHEN YOU ARE")
+                .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(.secondary)
+            GeometryReader { geometry in
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule().fill(store.displayColor)
+                    .frame(width: geometry.size.width * max(0, 1 - store.progress))
+            }.frame(height: 4).accessibilityLabel("Time remaining")
+        }
     }
 
     private var durationControls: some View {
@@ -1172,11 +1228,11 @@ struct FocusView: View {
                 ForEach([15, 25, 50], id: \.self) { minutes in
                     Button("\(minutes) min") { store.archive.minutes = minutes; showCustom = false }
                         .buttonStyle(.plain).frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(store.archive.minutes == minutes ? focusAccent.opacity(0.22) : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                        .background(store.archive.minutes == minutes ? focusAccent.opacity(0.22) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                 }
                 Button("Custom") { showCustom.toggle() }.buttonStyle(.plain)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             }.font(.system(size: 13))
             if showCustom || ![15, 25, 50].contains(store.archive.minutes) {
                 HStack {
@@ -1191,119 +1247,7 @@ struct FocusView: View {
     // MARK: Report interface
 
     private var reportView: some View {
-        VStack(spacing: 14) {
-            Picker(
-                "Report period",
-                selection: $store.reportPeriod
-            ) {
-                ForEach(ReportPeriod.allCases, id: \.self) {
-                    Text($0.rawValue).tag($0)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            HStack {
-                Button {
-                    store.reportOffset -= 1
-                } label: {
-                    Image(systemName: "chevron.left")
-                }
-                .buttonStyle(.plain)
-                .help("Previous period")
-
-                Spacer()
-
-                Text(store.periodTitle)
-                    .font(.caption)
-
-                Spacer()
-
-                Button {
-                    store.reportOffset += 1
-                } label: {
-                    Image(systemName: "chevron.right")
-                }
-                .buttonStyle(.plain)
-                .disabled(store.reportOffset >= 0)
-                .help("Next period")
-            }
-
-            VStack(spacing: 5) {
-                Text(
-                    durationText(
-                        store.total(
-                            within: store.selectedInterval
-                        )
-                    )
-                )
-                .font(
-                    .system(
-                        size: 37,
-                        weight: .light,
-                        design: .rounded
-                    )
-                )
-                .foregroundStyle(focusAccent)
-
-                Text(
-                    "FOCUSED TIME · \(store.reportSessions.count) SESSIONS"
-                )
-                .font(.system(size: 9, weight: .medium))
-                .tracking(1.4)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 5)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    weeklyChart
-
-                    if store.reportSessions.isEmpty {
-                        VStack(spacing: 9) {
-                            Image(systemName: "leaf")
-                                .font(.title)
-                                .foregroundStyle(focusAccent)
-
-                            Text("A little focus goes a long way.")
-
-                            Text("Your sessions will appear here.")
-                                .foregroundStyle(.secondary)
-                        }
-                        .font(.callout)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 30)
-                    } else {
-                        activityChart
-
-                        Text("Session journal")
-                            .font(.headline)
-
-                        ForEach(store.reportSessions) { session in
-                            sessionCard(session)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-
-            HStack {
-                Button("Current period") {
-                    store.reportOffset = 0
-                }
-
-                Spacer()
-
-                Button("Send to Notion") { showingNotion = true }
-
-                Button("Export CSV") {
-                    store.exportHistory()
-                }
-            }
-            .buttonStyle(.plain)
-            .font(.caption)
-            .foregroundStyle(focusAccent)
-        }
-        .frame(maxHeight: .infinity)
+        RhythmDashboard(store: store, onNotion: { showingNotion = true })
     }
 
     private var weeklyChart: some View {
@@ -1338,7 +1282,7 @@ struct FocusView: View {
         }
         .padding(14)
         .background(
-            .white.opacity(0.045),
+            Color.primary.opacity(0.045),
             in: RoundedRectangle(cornerRadius: 14)
         )
     }
@@ -1393,7 +1337,7 @@ struct FocusView: View {
         }
         .padding(14)
         .background(
-            .white.opacity(0.045),
+            Color.primary.opacity(0.045),
             in: RoundedRectangle(cornerRadius: 14)
         )
     }
@@ -1483,7 +1427,7 @@ struct FocusView: View {
         }
         .padding(14)
         .background(
-            .white.opacity(0.045),
+            Color.primary.opacity(0.045),
             in: RoundedRectangle(cornerRadius: 14)
         )
     }
@@ -1554,7 +1498,7 @@ struct SessionEditor: View {
                 .padding(8)
                 .frame(height: 145)
                 .background(
-                    .white.opacity(0.06),
+                    Color.primary.opacity(0.06),
                     in: RoundedRectangle(cornerRadius: 10)
                 )
 
@@ -1583,7 +1527,7 @@ struct SessionEditor: View {
         .padding(24)
         .frame(width: 450)
         .tint(focusAccent)
-        .preferredColorScheme(.dark)
+        .modifier(FocusThemeModifier())
     }
 }
 
@@ -1639,7 +1583,7 @@ struct CompactFocusView: View {
                 .foregroundStyle(focusAccent)
                 .frame(width: 26, height: 26)
                 .background(focusBackground, in: Circle())
-                .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 1))
+                .overlay(Circle().stroke(Color.primary.opacity(0.18), lineWidth: 1))
         }.buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
@@ -1647,9 +1591,9 @@ struct CompactFocusView: View {
         ZStack {
             Circle()
                 .fill(LinearGradient(colors: [Color(red: 0.14, green: 0.15, blue: 0.20), focusBackground], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 1))
+                .overlay(Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1))
                 .frame(width: 116, height: 116)
-            Circle().stroke(.white.opacity(0.15), lineWidth: 3)
+            Circle().stroke(Color.primary.opacity(0.15), lineWidth: 3)
                 .frame(width: 101, height: 101)
             Circle().trim(from: 0, to: max(0.003, 1 - store.progress))
                 .stroke(store.displayColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
@@ -1658,14 +1602,14 @@ struct CompactFocusView: View {
             VStack(spacing: 7) {
                 Text(countdownText(store.remaining))
                     .font(.system(size: 25, weight: .light))
-                    .monospacedDigit().foregroundStyle(.white)
+                    .monospacedDigit().foregroundStyle(Color.primary)
                 Text(store.planWaiting ? "READY" : store.isPlanBreak ? "BREAK" : store.running ? "FOCUS" : "PAUSED")
                     .font(.system(size: 8, weight: .medium)).tracking(2)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(Color.primary.opacity(0.55))
             }
         }
         .frame(width: 128, height: 128)
-        .preferredColorScheme(.dark)
+        .modifier(FocusThemeModifier())
         .overlay {
             TimerMouseSurface(
                 running: store.running,
@@ -1833,6 +1777,9 @@ final class FocusFloatingWindow: NSWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let store = FocusStore()
 
+    private var appActivityBridge: AppActivityBridge?
+    private var browserBridge: BrowserActivityBridge?
+    private var taskBridge: TaskAgentBridge?
     private var waterController: WaterController?
     private var window: NSWindow!
     private var bubbleWindow: NSWindow!
@@ -1872,7 +1819,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         window.level = .normal
         // Remain on the assigned desktop and out of other apps' full-screen spaces.
-        window.collectionBehavior = []
+        window.collectionBehavior = [.fullScreenPrimary]
 
         window.contentView = NSHostingView(
             rootView: FocusWindowView(store: store)
@@ -1881,7 +1828,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isOpaque = true
         window.backgroundColor = NSColor.windowBackgroundColor
         window.hasShadow = true
-        window.contentMinSize = NSSize(width: 460, height: 540)
+        updateMinimumWindowSize()
         window.center()
         window.setFrameAutosaveName("StillFocusMainWindow")
 
@@ -1984,6 +1931,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.insertItem(hideWater, at: 3)
         statusItem.menu = menu
         waterController = WaterController()
+        appActivityBridge = AppActivityBridge(store: store)
+        browserBridge = BrowserActivityBridge(store: store)
+        taskBridge = TaskAgentBridge(store: store)
+        taskBridge?.enabled = !UserDefaults.standard.bool(forKey: "taskAgentDisabled")
 
         store.onShowRoadmap = { [weak self] in self?.showRoadmap() }
 
@@ -2006,6 +1957,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         showWindow()
     }
 
+    @objc private func toggleTaskConnection(_ sender: NSMenuItem) {
+        let enabled = !(taskBridge?.enabled ?? false)
+        taskBridge?.enabled = enabled
+        UserDefaults.standard.set(!enabled, forKey: "taskAgentDisabled")
+        sender.state = enabled ? .on : .off
+    }
     @objc private func showWaterJournal() { waterController?.show(); waterController?.openJournal() }
     @objc private func showWaterCounter() { waterController?.show() }
     @objc private func hideWaterCounter() { waterController?.hide() }
@@ -2051,6 +2008,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let show = NSMenuItem(title: "Show Still Focus", action: #selector(showWindow), keyEquivalent: "")
         show.target = self
         windowMenu.addItem(show)
+        let connection = NSMenuItem(title: "Allow assistant task access", action: #selector(toggleTaskConnection(_:)), keyEquivalent: "")
+        connection.target = self; connection.state = UserDefaults.standard.bool(forKey: "taskAgentDisabled") ? .off : .on
+        windowMenu.addItem(connection)
         for (title, action) in [("Water journal", #selector(showWaterJournal)), ("Show water counter", #selector(showWaterCounter)), ("Hide water counter", #selector(hideWaterCounter))] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: ""); item.target = self; windowMenu.addItem(item)
         }
@@ -2064,6 +2024,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem?.button?.title = store.menuTitle
         for item in appearanceItems { item.state = (item.representedObject as? String) == store.timerAppearance.rawValue ? .on : .off }
         updateWindowSize()
+    }
+
+    private func updateMinimumWindowSize() {
+        guard let screen = window.screen ?? NSScreen.main else { return }
+        // Half the usable screen width, recalculated when moving between displays.
+        window.minSize = NSSize(width: screen.visibleFrame.width / 2,
+                                height: min(620, screen.visibleFrame.height))
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        updateMinimumWindowSize()
     }
 
     private func updateWindowSize() {

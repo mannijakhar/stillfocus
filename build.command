@@ -6,6 +6,7 @@ build_stage=$(mktemp -d "$PWD/.build/stage.XXXXXX")
 trap 'rm -rf "$build_stage"' EXIT
 app_path="$build_stage/Still Focus.app"
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
+cp Integrations/stillfocus_mcp.py "$app_path/Contents/Resources/stillfocus_mcp.py"
 cp Resources/Info.plist "$app_path/Contents/Info.plist"
 cp Resources/StillFocus.icns "$app_path/Contents/Resources/StillFocus.icns"
 # A universal binary supports Apple silicon and Intel Macs.

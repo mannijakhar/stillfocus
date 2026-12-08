@@ -22,6 +22,8 @@ struct FocusSession: Codable, Identifiable {
     var targetSeconds: Double?
     var modifiedAt: Date?
     var roadmapTaskID: UUID?
+    var browserActivity: [BrowserActivitySpan]?
+    var appActivity: [AppActivitySpan]?
 
     var seconds: Double {
         spans.reduce(0) { $0 + $1.seconds }

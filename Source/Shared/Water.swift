@@ -202,7 +202,7 @@ struct WaterJournal: View {
                     Button("Back to today") { selected = nil; choosingDate = false }.buttonStyle(.borderedProminent)
                 }
                 if let error = store.error { Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
-            }.padding(22).frame(width: 320).background(focusBackground).foregroundStyle(.white).tint(focusAccent).preferredColorScheme(.dark)
+            }.padding(22).frame(width: 320).background(focusBackground).foregroundStyle(Color.primary).tint(focusAccent).modifier(FocusThemeModifier())
         }
     }
 }
