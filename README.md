@@ -39,7 +39,9 @@ The app is ad-hoc signed, not Apple-notarized. Intel compilation has been checke
 
 ## Downloads
 
-The ZIP in `downloads/` is the **older version 1.2** and does not include task plans, the new interface, the progress strip, or Notion export. Build from source for current features. This update publishes source and documentation, not a new binary release.
+[Download Still Focus 1.3.0 for Mac](https://github.com/mannijakhar/stillfocus/releases/tag/v1.3.0).
+
+This testing release includes the current interface, task plans, assistant task connection, activity dashboard, themes and optional Notion export. Requires macOS 14+, supports Apple silicon and Intel, and is ad-hoc signed rather than notarized. Read the release's installation notes before opening. Chrome tracking remains opt-in and needs live permission/private-mode verification. The ZIP in `downloads/` is the older version 1.2.
 
 ## Documentation
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — Mac testing release
+
+Downloadable universal Mac build including task plans, Roadmap, the local AI assistant connection, water journal, redesigned Focus/Your rhythm pages, streaks, optional native-app and direct Chrome tracking, and Light/Dark/System themes. Ad-hoc signed, not notarized. Chrome live privacy validation and physical Intel testing remain pending.
+
+
 ## Current source — task plans and timer displays
 
 - Refreshed Mac interface with charcoal/lavender styling and bottom navigation.

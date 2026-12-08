@@ -2,7 +2,7 @@
 
 This repository is currently public. Its existing licence remains in effect; public visibility does not itself grant an open-source licence.
 
-Friends can build the current source on a Mac. The existing version 1.2 download is an older build, not the current task-plan implementation.
+Friends can download the 1.3.0 testing release from GitHub Releases, or build the current source on a Mac. The existing version 1.2 file in downloads is historical.
 
 To prepare a current installable release, update the bundle version/build numbers and changelog, run the automated and manual checks, then run `./package.command`. Review the resulting ZIP and checksum before sharing. The builder produces ad-hoc signed, non-notarized output. Apple Developer ID signing and notarization are separate release work.
 
