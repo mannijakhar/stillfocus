@@ -2,26 +2,14 @@
 
 A native macOS focus timer with a calm charcoal and lavender interface, task plans, labels, notes, and daily and weekly reports. Requires macOS 14 or later.
 
-## Current features
+## Highlights
 
-- Resizable Focus page and Your rhythm dashboard with a focus timeline, session journal, current/longest streak and weekly charts.
-- Saved Light, Dark and System appearance choices from the header's appearance menu.
-- Optional Apps in focus breakdown with local app icons, time bars and daily/weekly totals.
-- Extension-free Chrome domain tracking using macOS Automation permission, with separate app/website on/off switches. All Chrome collection pauses while any Incognito window is open. See [activity setup](docs/ACTIVITY-TRACKING.md).
+- **Focus your way:** custom timers, automatic breaks, and a floating circle or slim progress strip.
+- **Plan your day:** Roadmap tasks with notes, links and resources, ready to start a focus session.
+- **See your progress:** daily and weekly reports, streaks, and optional app and Chrome activity tracking.
+- **Connect your workflow:** send sessions to your own Notion database or let a connected desktop assistant manage tasks.
 
-- Optional local desktop-assistant connection to list, create, and update Roadmap tasks. See [setup](docs/ASSISTANT-CONNECTION.md).
-
-- Floating water droplet with daily quantities, manual logging, custom drink sizes, and date-based history. No reminders.
-
-- Roadmap dashboard with dated tasks, notes, colours, file/link resources, and direct focus-session start.
-
-- Individual focus sessions from 1–240 minutes.
-- Plans of up to 24 coloured tasks and breaks, with labels, notes, and reordering.
-- Automatic breaks; explicit **Start next task** confirmation before subsequent tasks. Breaks, pauses, and waiting do not count as productivity.
-- Two saved display choices: a draggable floating circle with hover controls, or a thin top progress strip.
-- In plans, the chain shrinks from right to left. The current step is rightmost; completed segments disappear without stretching remaining steps.
-- Menu bar controls, Dock integration, local history, editable sessions, daily/weekly charts, and CSV export.
-- Optional manual Notion export using your own connection and database. Tokens are stored in macOS Keychain.
+Choose a light, dark or system theme. Activity tracking is optional; see [setup and privacy details](docs/ACTIVITY-TRACKING.md).
 
 ## Build the latest app
 
